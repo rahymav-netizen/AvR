@@ -1,0 +1,56 @@
+name: AvR APK Derle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v5
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.2.1'
+
+      - name: Sabit imza anahtari olustur (sadece ilk seferde)
+        run: |
+          if [ ! -f app/avr-debug.keystore ]; then
+            mkdir -p app
+            keytool -genkeypair -v \
+              -keystore app/avr-debug.keystore \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=AvR, O=AvR, C=TR"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f app/avr-debug.keystore
+            git commit -m "AvR imza anahtari eklendi"
+            git push
+          fi
+
+      - name: APK derle
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: APK dosyasini yukle
+        uses: actions/upload-artifact@v6
+        with:
+          name: AvR-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
