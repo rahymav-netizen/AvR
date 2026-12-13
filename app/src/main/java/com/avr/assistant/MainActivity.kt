@@ -534,4 +534,402 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val state = status?.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-  
+        val extra = when (state) {
+            BatteryManager.BATTERY_STATUS_CHARGING -> "şarj oluyor"
+            BatteryManager.BATTERY_STATUS_FULL -> "tamamen dolu"
+            else -> "şarjda değil"
+        }
+        speak("Pil yüzde ${level * 100 / scale}, $extra.")
+    }
+
+    private fun setAlarm(f: String) {
+        val match = Regex("(\\d{1,2})(?:\\s*[:. ]\\s*(\\d{2}))?").find(f)
+        if (match == null) {
+            speak("Saati söyler misin? Örneğin: alarm kur 07:30.")
+            return
+        }
+        val hour = match.groupValues[1].toInt()
+        var minute = match.groupValues[2].toIntOrNull() ?: 0
+        if (match.groupValues[2].isEmpty() && f.contains("bucuk")) minute = 30
+        if (hour > 23 || minute > 59) {
+            speak("Bu geçerli bir saat değil.")
+            return
+        }
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, hour)
+            .putExtra(AlarmClock.EXTRA_MINUTES, minute)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, "AvR")
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        open(intent, "Alarm isteği gönderildi: ${clock(hour * 60 + minute)}")
+    }
+
+    private fun setTimer(f: String) {
+        var seconds = 0L
+        for (m in Regex("(\\d+)\\s*(saniye|dakika|dk|saat)").findAll(f)) {
+            val value = m.groupValues[1].toLongOrNull() ?: continue
+            seconds += when (m.groupValues[2]) {
+                "saniye" -> value
+                "saat" -> value * 3600
+                else -> value * 60
+            }
+        }
+        if (f.contains("yarim saat")) seconds += 1800
+        if (seconds <= 0 || seconds > 86400) {
+            speak("Süreyi söyler misin? Örneğin: zamanlayıcı başlat 5 dakika.")
+            return
+        }
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER)
+            .putExtra(AlarmClock.EXTRA_LENGTH, seconds.toInt())
+            .putExtra(AlarmClock.EXTRA_MESSAGE, "AvR")
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        open(intent, "Zamanlayıcı isteği gönderildi.")
+    }
+
+    private fun search(raw: String, f: String) {
+        val marker = Regex("google\\s*['’]?\\s*(da|de)\\b")
+        val found = marker.find(f) ?: return
+        val before = raw.substring(0, found.range.first)
+        val after = raw.substring(found.range.last + 1)
+        var query = "$before $after".trim()
+        val word = Regex("\\bara\\b").find(fold(query))
+        if (word != null) query = query.removeRange(word.range).trim()
+        if (query.isEmpty()) {
+            speak("Ne aramamı istersin?")
+            return
+        }
+        val url = "https://www.google.com/search?q=" + Uri.encode(query)
+        open(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "Google'da arıyorum: $query")
+    }
+
+    // ───────────── ARAMA VE UYGULAMALAR ─────────────
+
+    private fun stripSuffix(s: String): String =
+        s.replace(Regex("['’]\\p{L}+"), "").trim()
+
+    private fun variants(k: String): List<String> {
+        val list = mutableListOf(k)
+        for (suffix in listOf("yi", "yu", "i", "u")) {
+            if (k.endsWith(suffix) && k.length > suffix.length + 2) {
+                list.add(k.dropLast(suffix.length))
+            }
+        }
+        return list
+    }
+
+    private fun call(target: String) {
+        val clean = stripSuffix(target)
+        val digits = clean.filter { it.isDigit() || it == '+' }
+        if (digits.length >= 3 && clean.none { it.isLetter() }) {
+            dial(digits, digits)
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            pendingContact = clean
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), reqContacts)
+            return
+        }
+        callContact(clean)
+    }
+
+    private fun callContact(name: String) {
+        val contacts = ArrayList<Pair<String, String>>()
+        contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
+            null, null, null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val person = cursor.getString(0) ?: continue
+                val number = cursor.getString(1) ?: continue
+                contacts.add(person to number)
+            }
+        }
+
+        val wanted = variants(key(name)).filter { it.isNotEmpty() }
+        if (wanted.isEmpty()) {
+            speak("Kimi aramamı istersin?")
+            return
+        }
+        var matches = contacts.filter { key(it.first) in wanted }
+        if (matches.isEmpty()) {
+            matches = contacts.filter { c -> wanted.any { key(c.first).startsWith(it) } }
+        }
+        val names = matches.map { it.first }.distinct()
+        when {
+            names.isEmpty() -> speak("$name rehberde bulunamadı.")
+            names.size > 1 -> speak("Birden fazla kişi buldum: " + names.take(4).joinToString(", ") + ". Tam adını söyle.")
+            else -> dial(matches[0].second, matches[0].first)
+        }
+    }
+
+    private fun dial(number: String, label: String) {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+        open(intent, "$label için arama ekranını açıyorum.")
+    }
+
+    private fun openApp(spoken: String) {
+        val name = fold(stripSuffix(spoken))
+            .replace("uygulamasini", "")
+            .replace("uygulamasi", "")
+        val wanted = variants(key(name)).filter { it.isNotEmpty() }
+        if (wanted.isEmpty()) {
+            speak("Hangi uygulamayı açayım?")
+            return
+        }
+
+        val known = mapOf(
+            "youtubemusic" to listOf("com.google.android.apps.youtube.music"),
+            "youtube" to listOf("com.google.android.youtube"),
+            "tiktok" to listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"),
+            "capcut" to listOf("com.lemon.lvoverseas"),
+            "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
+            "chrome" to listOf("com.android.chrome"),
+            "instagram" to listOf("com.instagram.android")
+        )
+        for (w in wanted) {
+            for (pkg in known[w].orEmpty()) {
+                val launch = packageManager.getLaunchIntentForPackage(pkg)
+                if (launch != null) {
+                    open(launch, "Açıyorum.")
+                    return
+                }
+            }
+        }
+
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcher, 0).map {
+            it.loadLabel(packageManager).toString() to it.activityInfo.packageName
+        }
+        val app = apps.firstOrNull { key(it.first) in wanted }
+            ?: apps.firstOrNull { a -> wanted.any { it.length >= 3 && key(a.first).startsWith(it) } }
+            ?: apps.firstOrNull { a -> wanted.any { it.length >= 3 && key(a.first).contains(it) } }
+            ?: apps.firstOrNull { a -> wanted.any { it.length >= 4 && a.second.lowercase(Locale.ROOT).contains(it) } }
+
+        val launch = app?.let { packageManager.getLaunchIntentForPackage(it.second) }
+        if (app == null || launch == null) {
+            speak("$spoken adında bir uygulama bulamadım.")
+        } else {
+            open(launch, "${app.first} açılıyor.")
+        }
+    }
+
+    // ───────────── NOTLAR, CÜZDAN, GEÇMİŞ ─────────────
+
+    private fun load(name: String): JSONArray =
+        try {
+            JSONArray(prefs.getString(name, "[]"))
+        } catch (e: Exception) {
+            JSONArray()
+        }
+
+    private fun save(name: String, array: JSONArray) {
+        prefs.edit().putString(name, array.toString()).apply()
+    }
+
+    private fun addHistory(text: String) {
+        val history = load("history")
+        history.put(text)
+        while (history.length() > 50) history.remove(0)
+        save("history", history)
+    }
+
+    private fun readHistory() {
+        val history = load("history")
+        val end = history.length() - 1
+        val start = maxOf(0, end - 5)
+        val items = (start until end).map { history.getString(it) }
+        speak(if (items.isEmpty()) "Geçmiş boş." else "Son komutların: " + items.joinToString(". "))
+    }
+
+    private fun addNote(text: String) {
+        if (text.isEmpty()) {
+            speak("Ne not alayım? Örneğin: not al süt alınacak.")
+            return
+        }
+        val notes = load("notes")
+        notes.put(text)
+        save("notes", notes)
+        speak("Not alındı.")
+    }
+
+    private fun readNotes() {
+        val notes = load("notes")
+        if (notes.length() == 0) {
+            speak("Hiç notun yok.")
+            return
+        }
+        val start = maxOf(0, notes.length() - 10)
+        val items = (start until notes.length()).mapIndexed { i, index ->
+            "${i + 1}. ${notes.getString(index)}"
+        }
+        speak("Notların:\n" + items.joinToString("\n"))
+    }
+
+    private fun parseNumber(s: String): Double? =
+        s.trimEnd('.', ',')
+            .replace(Regex("\\.(?=\\d{3}(\\D|$))"), "")
+            .replace(',', '.')
+            .toDoubleOrNull()
+
+    private fun format(value: Double): String =
+        DecimalFormat("#,##0.##", DecimalFormatSymbols(tr)).format(value)
+
+    private fun addMoney(income: Boolean, rest: String) {
+        val restFolded = fold(rest)
+        val match = Regex("(\\d[\\d.,]*)(\\s*bin\\b(\\s+\\d{1,3}\\b)?)?").find(restFolded)
+        var amount = match?.let { parseNumber(it.groupValues[1]) }
+        if (match == null || amount == null || amount <= 0) {
+            speak("Tutarı anlayamadım. Örneğin: gider ekle 250 market.")
+            return
+        }
+        if (match.groupValues[2].isNotEmpty()) {
+            amount = amount * 1000 + (match.groupValues[3].trim().toDoubleOrNull() ?: 0.0)
+        }
+
+        var description = rest.removeRange(match.range).trim()
+        val unit = Regex("^(tl\\b|lira\\S*|₺)").find(fold(description))
+        if (unit != null) description = description.substring(unit.range.last + 1).trim()
+        if (description.isEmpty()) description = "Açıklamasız"
+
+        val wallet = load("wallet")
+        wallet.put(
+            JSONObject()
+                .put("income", income)
+                .put("amount", amount)
+                .put("text", description)
+                .put("time", System.currentTimeMillis())
+        )
+        save("wallet", wallet)
+        val type = if (income) "Gelir" else "Gider"
+        speak("$type kaydedildi: ${format(amount)} TL, $description.")
+    }
+
+    private fun readBalance() {
+        val wallet = load("wallet")
+        var income = 0.0
+        var expense = 0.0
+        for (i in 0 until wallet.length()) {
+            val item = wallet.getJSONObject(i)
+            if (item.getBoolean("income")) income += item.getDouble("amount")
+            else expense += item.getDouble("amount")
+        }
+        speak(
+            "Bakiyen ${format(income - expense)} TL. " +
+                "Toplam gelir ${format(income)} TL, toplam gider ${format(expense)} TL."
+        )
+    }
+
+    private fun deleteLastMoney() {
+        val wallet = load("wallet")
+        if (wallet.length() == 0) {
+            speak("Silinecek kayıt yok.")
+            return
+        }
+        val last = wallet.getJSONObject(wallet.length() - 1)
+        wallet.remove(wallet.length() - 1)
+        save("wallet", wallet)
+        speak("Silindi: ${format(last.getDouble("amount"))} TL, ${last.getString("text")}.")
+    }
+
+    // ───────────── VARDİYA VE HESAP ─────────────
+
+    private fun clock(minutes: Int): String {
+        val m = ((minutes % 1440) + 1440) % 1440
+        return "%02d:%02d".format(m / 60, m % 60)
+    }
+
+    private fun planShift(f: String) {
+        val times = Regex("\\b(\\d{1,2})(?:[:.](\\d{2}))?\\b").findAll(f).mapNotNull {
+            val h = it.groupValues[1].toInt()
+            val m = it.groupValues[2].toIntOrNull() ?: 0
+            if (h < 24 && m < 60) h * 60 + m else null
+        }.toList()
+
+        if (times.size >= 2) {
+            prefs.edit().putInt("shift_start", times[0]).putInt("shift_end", times[1]).apply()
+        }
+        val start = prefs.getInt("shift_start", 22 * 60)
+        val end = prefs.getInt("shift_end", 6 * 60)
+        val sleep = end + 60
+        val wake = sleep + 450
+        val caffeine = sleep - 360
+
+        speak(
+            "Vardiyan ${clock(start)} ile ${clock(end)} arası. " +
+                "Önerim: ${clock(sleep)} gibi uyu, ${clock(wake)} gibi kalk. " +
+                "Son kafeini en geç ${clock(caffeine)} saatinde al. Bu genel bir öneridir."
+        )
+    }
+
+    private fun calculate(text: String) {
+        val expression = text
+            .replace(Regex("\\.(?=\\d{3}(\\D|$))"), "")
+            .replace(Regex("\\s*virgul\\s*"), ".")
+            .replace(',', '.')
+            .replace("kac eder", "")
+            .replace("esittir", "")
+            .replace("kac", "")
+            .replace("arti", "+")
+            .replace("eksi", "-")
+            .replace("carpi", "*")
+            .replace("kere", "*")
+            .replace("bolu", "/")
+            .replace('x', '*')
+            .replace('×', '*')
+            .replace('÷', '/')
+            .replace(" ", "")
+
+        var pos = 0
+
+        fun peek(): Char = if (pos < expression.length) expression[pos] else ' '
+
+        fun sum(): Double {
+            fun factor(): Double {
+                if (peek() == '-') {
+                    pos++
+                    return -factor()
+                }
+                if (peek() == '(') {
+                    pos++
+                    val inner = sum()
+                    require(peek() == ')')
+                    pos++
+                    return inner
+                }
+                val begin = pos
+                while (peek().isDigit() || peek() == '.') pos++
+                return expression.substring(begin, pos).toDouble()
+            }
+
+            fun term(): Double {
+                var value = factor()
+                while (peek() == '*' || peek() == '/') {
+                    val op = expression[pos++]
+                    val next = factor()
+                    value = if (op == '*') value * next else value / next
+                }
+                return value
+            }
+
+            var total = term()
+            while (peek() == '+' || peek() == '-') {
+                val op = expression[pos++]
+                val next = term()
+                total = if (op == '+') total + next else total - next
+            }
+            return total
+        }
+
+        try {
+            val result = sum()
+            require(pos == expression.length)
+            if (result.isInfinite() || result.isNaN()) speak("Sıfıra bölünemez.")
+            else speak("Sonuç: ${format(result)}")
+        } catch (e: Exception) {
+            speak("Bu işlemi anlayamadım. Örneğin: hesapla 12 çarpı 5.")
+        }
+    }
+}
