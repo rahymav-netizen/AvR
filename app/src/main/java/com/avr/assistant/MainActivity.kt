@@ -367,7 +367,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val current = prefs.getFloat("wallet_balance", 2320f).toDouble()
                 val updated = if (isIncome) current + amount else current - amount
                 prefs.edit().putFloat("wallet_balance", updated.toFloat()).apply()
-                return "${amount.toInt()} TL ${if (isIncome) "gelir" else "gider"} işlendi. Güncel bakiye ${updated.toInt()} TL."
+                return "${amount.toInt()} TL${if (isIncome) "gelir" else "gider"} işlendi. Güncel bakiye ${updated.toInt()} TL."
             }
         }
         if (lower.contains("bakiye") || lower.contains("cüzdan")) {
@@ -378,7 +378,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (lower.contains("vardiya")) {
             val timeMatch = Regex("(\\d{1,2}[:.]\\d{2})\\s*(?:-|ile|ve|\\s)\\s*(\\d{1,2}[:.]\\d{2})").find(lower)
             if (timeMatch != null) {
-                val shiftText = "${timeMatch.groupValues[1]} - ${timeMatch.groupValues[2]}"
+                val shiftText = "${timeMatch.groupValues[1]} -${timeMatch.groupValues[2]}"
                 prefs.edit().putString("shift_schedule", shiftText).apply()
                 return "Vardiyan $shiftText olarak güncellendi."
             } else {
@@ -764,10 +764,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 <title>AvR • Hey Roki</title>
 <style>
   :root {
-    --bg: #030303;
-    --surface: rgba(14, 14, 16, 0.84);
+    --bg: #020203;
+    --surface: rgba(14, 14, 17, 0.86);
     --border: rgba(255, 255, 255, 0.14);
-    --border-strong: rgba(255, 255, 255, 0.42);
+    --border-strong: rgba(255, 255, 255, 0.48);
     --white: #ffffff;
     --silver: #d4d4d8;
     --dim: #71717a;
@@ -785,7 +785,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   }
   header { display: flex; justify-content: space-between; align-items: center; }
   .brand-wrap { display: inline-flex; align-items: center; gap: 8px; }
-  .brand-svg { width: 38px; height: 24px; filter: drop-shadow(0 0 8px rgba(255,255,255,0.45)); }
+  .brand-svg { width: 44px; height: 28px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.55)); }
   .brand { font-size: 19px; font-weight: 300; letter-spacing: 0.36em; color: var(--white); }
   .brand b { font-weight: 700; }
   .hdr-btn {
@@ -799,12 +799,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border);
     font-size: 10px; letter-spacing: 0.14em; color: var(--silver);
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--white); box-shadow: 0 0 10px rgba(255,255,255,0.85); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--white); box-shadow: 0 0 10px rgba(255,255,255,0.9); }
   #stage { position: relative; flex: 1 1 auto; min-height: 245px; }
   canvas#orb { position: absolute; inset: 0; width: 100%; height: 100%; }
   .node-card {
     position: absolute; width: 39%; padding: 9px 11px; text-align: left; color: var(--white);
-    font: inherit; background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));
+    font: inherit; background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
     border: 1px solid var(--border); border-radius: 14px; backdrop-filter: blur(10px);
   }
   .node-card small { display: block; font-size: 8.5px; letter-spacing: 0.16em; color: var(--dim); }
@@ -812,7 +812,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   #c1 { left: 0; top: 8px; } #c2 { right: 0; top: 8px; } #c3 { left: 0; bottom: 8px; } #c4 { right: 0; bottom: 8px; }
   #chat { max-height: 112px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; }
   .msg { max-width: 86%; padding: 8px 12px; border-radius: 15px; font-size: 12.5px; line-height: 1.4; word-wrap: break-word; }
-  .me { align-self: flex-end; background: rgba(255,255,255,0.14); border: 1px solid var(--border-strong); border-bottom-right-radius: 4px; color: var(--white); }
+  .me { align-self: flex-end; background: rgba(255,255,255,0.15); border: 1px solid var(--border-strong); border-bottom-right-radius: 4px; color: var(--white); }
   .ai { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--white); border-bottom-left-radius: 4px; color: var(--silver); }
   canvas#wave { width: 100%; height: 22px; display: block; }
   form { display: flex; gap: 8px; }
@@ -822,17 +822,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
   }
   form button {
     flex: 0 0 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-strong);
-    background: rgba(255,255,255,0.12); color: var(--white); font-size: 17px;
+    background: rgba(255,255,255,0.14); color: var(--white); font-size: 17px;
   }
   #listen {
     width: 100%; padding: 14px; border-radius: 99px; border: 1px solid var(--white);
     color: #050505; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: 0.24em;
     background: linear-gradient(120deg, #d4d4d8, #ffffff 50%, #d4d4d8);
-    box-shadow: 0 0 24px rgba(255, 255, 255, 0.28);
+    box-shadow: 0 0 26px rgba(255, 255, 255, 0.32);
   }
   .on #listen { color: var(--white); background: #141416; border-color: var(--white); }
   #sheet {
-    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84); backdrop-filter: blur(8px);
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.86); backdrop-filter: blur(8px);
     display: none; align-items: flex-end; justify-content: center; z-index: 20;
   }
   #sheet.open { display: flex; }
@@ -850,7 +850,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     padding: 9px 10px; border-radius: 12px; text-align: left; font: inherit; font-size: 12px; font-weight: 600;
   }
   .v-opt small { display: block; font-size: 9.5px; font-weight: 400; color: var(--dim); margin-top: 2px; }
-  .v-opt.sel { border-color: var(--white); background: rgba(255,255,255,0.14); color: var(--white); }
+  .v-opt.sel { border-color: var(--white); background: rgba(255,255,255,0.16); color: var(--white); }
   .auto-btn {
     width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px;
     border: 1px dashed var(--border-strong); background: rgba(255,255,255,0.05); color: var(--white); font-size: 11.5px;
@@ -865,17 +865,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 <div id="app">
   <header>
     <div class="brand-wrap">
-      <svg class="brand-svg" viewBox="0 0 80 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg class="brand-svg" viewBox="0 0 92 52" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="avrMetal" x1="0" y1="0" x2="80" y2="48" gradientUnits="userSpaceOnUse">
+          <linearGradient id="avrChrome" x1="4" y1="4" x2="88" y2="48" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="45%" stop-color="#d4d4d8"/>
-            <stop offset="100%" stop-color="#a1a1aa"/>
+            <stop offset="40%" stop-color="#e4e4e7"/>
+            <stop offset="75%" stop-color="#a1a1aa"/>
+            <stop offset="100%" stop-color="#ffffff"/>
           </linearGradient>
         </defs>
-        <path d="M8 40L24 8L37 40M13 29H31" stroke="url(#avrMetal)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M31 18L41 38L51 18" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M54 40V8H67C72.5 8 75 11.5 75 16.5C75 21.5 72.5 25 67 25H54M65 25L75 40" stroke="url(#avrMetal)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 44L25 8L41 44L54 18" stroke="url(#avrChrome)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13 31C21 25 30 27 36 35" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M50 14H71C78 14 82 18 82 23.5C82 29 78 33 71 33H56L79 45" stroke="url(#avrChrome)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="25" cy="8" r="1.8" fill="#ffffff"/>
+        <circle cx="79" cy="45" r="1.6" fill="#ffffff"/>
       </svg>
       <div class="brand">A<b>v</b>R</div>
     </div>
@@ -966,7 +969,7 @@ window.setListeningActive = on => {
   listening = !!on;
   $("#app").classList.toggle("on", listening);
   const wake = (currentState.wakeWord || "HEY ROKİ").toUpperCase();
-  $("#listen").textContent = listening ? `⚪ DİNLENİYOR (${wake})` : `🎙 DİNLE (${wake})`;
+  $("#listen").textContent = listening ? "⚪ DİNLENİYOR (" + wake + ")" : "🎙 DİNLE (" + wake + ")";
   if (!listening) target = 0;
 };
 window.syncState = st => {
@@ -1019,14 +1022,14 @@ $("#save").onclick = () => {
 
 const scv = $("#starfield"), sg = scv.getContext("2d");
 let SW = 0, SH = 0;
-const bgStars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.1, a: 0.2 + Math.random() * 0.6, tw: Math.random() * 6 }));
+const bgStars = Array.from({ length: 75 }, () => ({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.15, a: 0.25 + Math.random() * 0.65, tw: Math.random() * 6 }));
 const shootingStars = [];
 function spawnShootingStar() {
   const fromTop = Math.random() > 0.35;
   shootingStars.push({
     x: fromTop ? Math.random() * SW : -20, y: fromTop ? -20 : Math.random() * SH * 0.65,
     vx: 4.5 + Math.random() * 5.5, vy: 3.0 + Math.random() * 4.5,
-    len: 55 + Math.random() * 85, life: 1.0, decay: 0.013 + Math.random() * 0.012
+    len: 60 + Math.random() * 90, life: 1.0, decay: 0.013 + Math.random() * 0.012
   });
 }
 function resizeStars() {
@@ -1084,17 +1087,17 @@ function frame(now) {
   sg.clearRect(0, 0, SW, SH);
   for (const s of bgStars) {
     const alpha = s.a * (0.65 + 0.35 * Math.sin(time * 2 + s.tw));
-    sg.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
+    sg.fillStyle = "rgba(255,255,255," + alpha.toFixed(3) + ")";
     sg.beginPath(); sg.arc(s.x * SW, s.y * SH, s.r, 0, Math.PI * 2); sg.fill();
   }
-  if (Math.random() < 0.045 && shootingStars.length < 7) spawnShootingStar();
+  if (Math.random() < 0.048 && shootingStars.length < 7) spawnShootingStar();
   for (let i = shootingStars.length - 1; i >= 0; i--) {
     const st = shootingStars[i];
     st.x += st.vx; st.y += st.vy; st.life -= st.decay;
     if (st.life <= 0 || st.x > SW + 100 || st.y > SH + 100) { shootingStars.splice(i, 1); continue; }
     const mag = Math.hypot(st.vx, st.vy), tx = st.x - (st.vx / mag) * st.len, ty = st.y - (st.vy / mag) * st.len;
     const grad = sg.createLinearGradient(st.x, st.y, tx, ty);
-    grad.addColorStop(0, `rgba(255,255,255,${(st.life * 0.95).toFixed(3)})`);
+    grad.addColorStop(0, "rgba(255,255,255," + (st.life * 0.95).toFixed(3) + ")");
     grad.addColorStop(1, "rgba(255,255,255,0)");
     sg.strokeStyle = grad; sg.lineWidth = 1.4; sg.beginPath(); sg.moveTo(st.x, st.y); sg.lineTo(tx, ty); sg.stroke();
   }
@@ -1110,8 +1113,8 @@ function frame(now) {
     g.clearRect(0, 0, W, H);
     g.globalCompositeOperation = "lighter";
     const glow = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.35);
-    glow.addColorStop(0, `rgba(255,255,255,${0.26 + level * 0.42})`);
-    glow.addColorStop(0.25, `rgba(212,212,216,${0.14 + level * 0.22})`);
+    glow.addColorStop(0, "rgba(255,255,255," + (0.26 + level * 0.42).toFixed(3) + ")");
+    glow.addColorStop(0.25, "rgba(212,212,216," + (0.14 + level * 0.22).toFixed(3) + ")");
     glow.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, Math.PI * 2); g.fill();
     drawLinks(cx, cy, R, time);
@@ -1128,14 +1131,14 @@ function frame(now) {
       for (let i = 0; i < N; i += 4) {
         const depth = Math.max(0, Math.min(1, (pts[i + 2][2] / (R * o.r) + 1) / 2));
         const path = () => { g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); for (let j = 1; j <= 4; j++) g.lineTo(pts[i + j][0], pts[i + j][1]); g.stroke(); };
-        g.strokeStyle = `rgba(${o.c},${0.04 + depth * 0.09})`; g.lineWidth = o.w * 4.5; path();
-        g.strokeStyle = `rgba(${o.c},${0.22 + depth * 0.72})`; g.lineWidth = o.w * (0.6 + depth * 0.7); path();
+        g.strokeStyle = "rgba(" + o.c + "," + (0.04 + depth * 0.09).toFixed(3) + ")"; g.lineWidth = o.w * 4.5; path();
+        g.strokeStyle = "rgba(" + o.c + "," + (0.22 + depth * 0.72).toFixed(3) + ")"; g.lineWidth = o.w * (0.6 + depth * 0.7); path();
       }
     });
     dots.forEach(p => {
       const a = p.a + spin * 0.35, s = Math.sqrt(1 - p.y * p.y), rr = R * p.d * (1 + level * 0.2);
       const q = project(Math.cos(a) * s * rr, p.y * rr, Math.sin(a) * s * rr, cx, cy);
-      g.fillStyle = `rgba(255,255,255,${0.15 + 0.6 * (q[2] / rr + 1) / 2})`;
+      g.fillStyle = "rgba(255,255,255," + (0.15 + 0.6 * (q[2] / rr + 1) / 2).toFixed(3) + ")";
       g.beginPath(); g.arc(q[0], q[1], 0.7 + level * 1.3, 0, Math.PI * 2); g.fill();
     });
     g.globalCompositeOperation = "source-over";
@@ -1144,7 +1147,7 @@ function frame(now) {
   wg.clearRect(0, 0, 360, 22); wavePhase += 0.08;
   const amp = 2.5 + level * 11;
   for (let k = 0; k < 2; k++) {
-    wg.beginPath(); wg.strokeStyle = k ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.78)"; wg.lineWidth = k ? 1 : 1.5;
+    wg.beginPath(); wg.strokeStyle = k ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.78)"; wg.lineWidth = k ? 1 : 1.5;
     for (let x = 0; x <= 360; x += 4) {
       const env = Math.sin((x / 360) * Math.PI), y = 11 + Math.sin(x * 0.045 + wavePhase + k) * amp * env;
       if (x === 0) wg.moveTo(x, y); else wg.lineTo(x, y);
