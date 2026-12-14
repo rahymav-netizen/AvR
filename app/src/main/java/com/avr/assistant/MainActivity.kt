@@ -2,6 +2,7 @@ package com.avr.assistant
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,9 +27,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -41,7 +39,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
+class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private lateinit var webView: WebView
     private var tts: TextToSpeech? = null
@@ -73,17 +71,25 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         setupWebView()
     }
 
-    private fun requestRequiredPermissions() {
-        val perms = arrayOf(
-            Manifest.permission.RECORD_AUDIO,
-            Manifest.permission.READ_CONTACTS,
-            Manifest.permission.CALL_PHONE
-        )
-        val missing = perms.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+    private fun hasPerm(permission: String): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
         }
-        if (missing.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+    }
+
+    private fun requestRequiredPermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val perms = arrayOf(
+                Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.READ_CONTACTS,
+                Manifest.permission.CALL_PHONE
+            )
+            val missing = perms.filter { !hasPerm(it) }
+            if (missing.isNotEmpty()) {
+                requestPermissions(missing.toTypedArray(), 101)
+            }
         }
     }
 
@@ -144,8 +150,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             }
         }
     }
-
-    private fun setupSpeechRecognizer() {
+        private fun setupSpeechRecognizer() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return
         speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this)
         speechRecognizer?.setRecognitionListener(object : RecognitionListener {
@@ -189,7 +194,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun startListeningInternal() {
         if (isSpeaking || isRecordingAudio) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasPerm(Manifest.permission.RECORD_AUDIO)) {
             requestRequiredPermissions()
             return
         }
@@ -432,7 +437,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun startAudioRecording(): String {
         if (isRecordingAudio) return "Ses kaydı zaten devam ediyor dostum."
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!hasPerm(Manifest.permission.RECORD_AUDIO)) {
             requestRequiredPermissions()
             return "Ses kaydı için mikrofon izni gerekiyor."
         }
@@ -471,7 +476,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private fun stopAudioRecording(): String {
         if (!isRecordingAudio) return "Şu an aktif bir ses kaydı yok."
         return try {
-  mediaRecorder?.stop()
+            mediaRecorder?.stop()
             mediaRecorder?.release()
             mediaRecorder = null
             isRecordingAudio = false
@@ -516,8 +521,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             "WhatsApp araması başlatılamadı."
         }
     }
-
-    private fun normalizeTurkishPhone(phone: String): String {
+        private fun normalizeTurkishPhone(phone: String): String {
         val digits = phone.filter { it.isDigit() }
         return when {
             digits.startsWith("90") && digits.length == 12 -> digits
@@ -604,13 +608,18 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun isNetworkAvailable(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val net = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(net) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val net = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(net) ?: return false
+            return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } else {
+            @Suppress("DEPRECATION")
+            return cm.activeNetworkInfo?.isConnected == true
+        }
     }
 
     private fun findContactNumber(nameQuery: String): String? {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        if (!hasPerm(Manifest.permission.READ_CONTACTS)) return null
         val cursor = contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
@@ -630,7 +639,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun dialNumber(number: String) {
-        val hasCall = ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        val hasCall = hasPerm(Manifest.permission.CALL_PHONE)
         val intent = Intent(if (hasCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:$number")).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
@@ -745,8 +754,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         networkExecutor.shutdown()
         super.onDestroy()
     }
-
-    private fun buildHtmlInterface(): String {
+        private fun buildHtmlInterface(): String {
         return """
 <!DOCTYPE html>
 <html lang="tr">
@@ -894,7 +902,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
   <form id="form">
     <input id="cmd" placeholder="Komut yaz veya seslen…" autocomplete="off" />
-   <button type="submit" aria-label="Gönder">➤</button>
+    <button type="submit" aria-label="Gönder">➤</button>
   </form>
 
   <button id="listen">🎙 DİNLE (HEY ROKİ)</button>
@@ -1136,7 +1144,7 @@ function frame(now) {
   wg.clearRect(0, 0, 360, 22); wavePhase += 0.08;
   const amp = 2.5 + level * 11;
   for (let k = 0; k < 2; k++) {
-    wg.beginPath(); wg.strokeStyle = k ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.78)"; wg.lineWidth = k ? 1 : 1.5;
+    wg.beginPath(); wg.strokeStyle = k ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.78)"; wg.lineWidth = k ? 1 : 1.5;
     for (let x = 0; x <= 360; x += 4) {
       const env = Math.sin((x / 360) * Math.PI), y = 11 + Math.sin(x * 0.045 + wavePhase + k) * amp * env;
       if (x === 0) wg.moveTo(x, y); else wg.lineTo(x, y);
